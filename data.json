@@ -1,0 +1,35 @@
+{
+  "updated_at": "13:37:42",
+  "stats": {
+    "wins": 69,
+    "losses": 7,
+    "accuracy": "90.8%"
+  },
+  "active_pair": "#XAUUSD_otc",
+  "pairs": [
+    {
+      "symbol": "#XAUUSD_otc",
+      "payout": "92%",
+      "signal": "CALL ⬆️",
+      "reason": "ارتداد دعم AI + RSI 31.4"
+    },
+    {
+      "symbol": "#EURUSD_otc",
+      "payout": "91%",
+      "signal": "PUT ⬇️",
+      "reason": "رفض مقاومة AI + تشبع شرائي"
+    },
+    {
+      "symbol": "#GBPUSD_otc",
+      "payout": "89%",
+      "signal": "CALL ⬆️",
+      "reason": "كسر كاذب + سيولة شرائية"
+    },
+    {
+      "symbol": "#USDJPY_otc",
+      "payout": "90%",
+      "signal": "WAIT ⏳",
+      "reason": "مراقبة منطقة التوازن"
+    }
+  ]
+}
