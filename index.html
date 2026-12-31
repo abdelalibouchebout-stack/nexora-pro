@@ -1,4 +1,4 @@
-html
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -62,7 +62,8 @@ html
 <script>
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   if (tg) { tg.ready(); tg.expand(); }
-  if (!tg || !tg.platform || tg.platform === "unknown") {
+  if (!tg) {
+
     document.getElementById("lockScreen").style.display = "flex";
   } else {
     document.getElementById("appContent").style.display = "block";
