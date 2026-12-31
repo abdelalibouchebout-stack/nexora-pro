@@ -1,14 +1,13 @@
+html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>NEXORA AI PRO Terminal</title>
-<script>
-  ('<scr' + 'ipt src="https://' + 'telegram.org/js/telegram-web-app.js"></scr' + 'ipt>');
-    ('<scr' + 'ipt src="https://unpkg' + '.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></scr' + 'ipt>');
+<script src="https://telegram.org/js/telegram-web-app.js></script>
 
-</script>
+<script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
 <style>
   :root { --bg:#0b0f19; --card:#131a2a; --border:#1e293b; --gold:#f59e0b; --green:#10b981; --red:#ef4444; --text:#f8fafc; --muted:#94a3b8; }
   * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,sans-serif; }
@@ -61,34 +60,32 @@
   </div>
 </div>
 <script>
-  window.onload = function() {
-    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-    if (tg) { tg.ready(); tg.expand(); }
-    if (!tg || !tg.platform || tg.platform === "unknown") {
-      document.getElementById("lockScreen").style.display = "flex";
-    } else {
-      document.getElementById("appContent").style.display = "block";
-      const chart = LightweightCharts.createChart(document.getElementById("chart"), {
-        layout: { background: { color: "#0e1422" }, textColor: "#94a3b8" },
-        grid: { vertLines: { color: "#1e293b" }, horzLines: { color: "#1e293b" } },
-        timeScale: { timeVisible: true, secondsVisible: false },
-        rightPriceScale: { borderColor: "#1e293b" }
-      });
-      const candleSeries = chart.addCandlestickSeries({
-        upColor: "#10b981", downColor: "#ef4444", borderVisible: false, wickUpColor: "#10b981", wickDownColor: "#ef4444"
-      });
-      let base = 2645.50, now = Math.floor(Date.now()/1000) - 3600, data = [];
-      for (let i = 0; i < 60; i++) {
-        let open = base, close = +(open + (Math.random() - 0.48)*1.8).toFixed(2);
-        data.push({ time: now + i*60, open, high: +(Math.max(open,close)+0.6).toFixed(2), low: +(Math.min(open,close)-0.6).toFixed(2), close });
-        base = close;
-      }
-      candleSeries.setData(data);
-      candleSeries.createPriceLine({ price: Math.max(...data.map(d=>d.high)), color: "#ef4444", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "مقاومة AI" });
-      candleSeries.createPriceLine({ price: Math.min(...data.map(d=>d.low)), color: "#10b981", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "دعم AI" });
-      chart.timeScale().fitContent();
+  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  if (tg) { tg.ready(); tg.expand(); }
+  if (!tg || !tg.platform || tg.platform === "unknown") {
+    document.getElementById("lockScreen").style.display = "flex";
+  } else {
+    document.getElementById("appContent").style.display = "block";
+    const chart = LightweightCharts.createChart(document.getElementById("chart"), {
+      layout: { background: { color: "#0e1422" }, textColor: "#94a3b8" },
+      grid: { vertLines: { color: "#1e293b" }, horzLines: { color: "#1e293b" } },
+      timeScale: { timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderColor: "#1e293b" }
+    });
+    const candleSeries = chart.addCandlestickSeries({
+      upColor: "#10b981", downColor: "#ef4444", borderVisible: false, wickUpColor: "#10b981", wickDownColor: "#ef4444"
+    });
+    let base = 2645.50, now = Math.floor(Date.now()/1000) - 3600, data = [];
+    for (let i = 0; i < 60; i++) {
+      let open = base, close = +(open + (Math.random() - 0.48)*1.8).toFixed(2);
+      data.push({ time: now + i*60, open, high: +(Math.max(open,close)+0.6).toFixed(2), low: +(Math.min(open,close)-0.6).toFixed(2), close });
+      base = close;
     }
-  };
+    candleSeries.setData(data);
+    candleSeries.createPriceLine({ price: Math.max(...data.map(d=>d.high)), color: "#ef4444", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "مقاومة AI" });
+    candleSeries.createPriceLine({ price: Math.min(...data.map(d=>d.low)), color: "#10b981", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "دعم AI" });
+    chart.timeScale().fitContent();
+  }
 </script>
 </body>
 </html>
