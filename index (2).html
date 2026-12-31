@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>NEXORA AI PRO</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{--bg:#0b0f19;--card:#131a2a;--line:#222c44;--gold:#f59e0b;--green:#10b981;--red:#ef4444;--text:#eef2f9;--mute:#8b96ad}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.6;min-height:100vh}
+[hidden]{display:none!important}
+.wrap{max-width:560px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:19px;color:var(--gold)}
+.badge{font-size:12px;border:1px solid currentColor;border-radius:99px;padding:3px 10px;color:var(--gold)}
+.badge.live{color:var(--green)}
+.badge.stale{color:var(--red)}
+.note{border:1px solid var(--gold);border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:12px 0}
+.stats div+div{border-inline-start:1px solid var(--line)}
+.stats b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--mute)}
+.g{color:var(--green)}.r{color:var(--red)}.y{color:var(--gold)}
+h2{font-size:14px;margin-bottom:8px;display:flex;justify-content:space-between}
+h2 small{color:var(--mute);font-weight:400}
+#chart{height:320px;direction:ltr}
+.levels{display:flex;justify-content:space-between;font-size:12px;margin-top:8px}
+.signal{border-color:var(--gold)}
+.dir{font-size:26px;font-weight:800;text-align:center;border-radius:10px;padding:10px;margin-bottom:8px;background:#10b9811f;color:var(--green)}
+.dir.put{background:#ef44441f;color:var(--red)}
+.dir.none{background:#f59e0b14;color:var(--mute);font-size:17px}
+dl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+dt{color:var(--mute);white-space:nowrap}
+dd{text-align:end}
+.risk{font-size:11px;color:var(--mute);text-align:center}
+#lock{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center}
+#lock .card{max-width:380px;border-color:var(--gold);padding:28px 20px}
+#lock .icon{font-size:52px}
+#lock p{margin:12px 0}
+#uid{font-family:monospace;color:var(--gold);user-select:all}
+.btn{display:block;background:var(--gold);color:#111;font-weight:800;text-decoration:none;border-radius:12px;padding:13px;margin-top:16px}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+</style>
+</head>
+<body>
+
+<div id="lock" hidden>
+  <div class="card">
+    <div class="icon">🔒</div>
+    <h1>NEXORA AI PRO — منطقة محمية</h1>
+    <p id="lockMsg"></p>
+    <p id="uidRow" hidden>معرّفك (User ID): <span id="uid"></span></p>
+    <a class="btn" id="activate" href="https://t.me/Alaa_Nexora" target="_blank" rel="noopener">👑 طلب التفعيل (30$/شهرياً أو مجاناً)</a>
+  </div>
+</div>
+
+<main class="wrap" id="app" hidden>
+  <header>
+    <h1>👑 NEXORA AI PRO</h1>
+    <span class="badge" id="status">● جارٍ الاتصال</span>
+  </header>
+
+  <div class="note" id="demo">وضع تجريبي: الأسعار والإشارة والإحصائيات أدناه أمثلة توضيحية وليست نتائج تداول حقيقية.</div>
+
+  <section class="card stats" aria-label="إحصائيات الجلسة">
+    <div><b class="g" id="wins">—</b><span>الصفقات الرابحة</span></div>
+    <div><b class="r" id="losses">—</b><span>الصفقات الخاسرة</span></div>
+    <div><b class="y" id="rate">—</b><span>نسبة النجاح</span></div>
+  </section>
+
+  <section class="card">
+    <h2><span id="chartAsset">XAUUSD OTC</span><small>شموع دقيقة واحدة</small></h2>
+    <div id="chart"></div>
+    <div class="levels">
+      <span class="g">الدعم: <b id="sup" dir="ltr">—</b></span>
+      <span class="r">المقاومة: <b id="res" dir="ltr">—</b></span>
+    </div>
+  </section>
+
+  <section class="card signal">
+    <h2><span>الإشارة الحالية</span><small id="sigTime"></small></h2>
+    <div class="dir none" id="dir">لا توجد إشارة</div>
+    <dl>
+      <div><dt>الأصل</dt><dd id="asset" dir="ltr">—</dd></div>
+      <div><dt>تأكيد التحليل</dt><dd id="analysis">—</dd></div>
+      <div><dt>الحماية</dt><dd id="protection">—</dd></div>
+    </dl>
+  </section>
+
+  <p class="risk">تداول الخيارات الثنائية عالي المخاطر وقد تخسر كامل رأس مالك. الإشارات لا تضمن الربح.</p>
+</main>
+
+<script>
+"use strict";
+/* ===== الإعدادات ===== */
+// ضع معرّفات المشتركين هنا، مثال: [123456789, 987654321]
+// إذا كانت القائمة فارغة يدخل أي مستخدم من داخل تليجرام
+const VIP_USER_IDS = [];
+const DATA_URL = "data.json";
+const REFRESH_MS = 10000;
+const MAX_AGE_SEC = 120;   // بعدها تعتبر البيانات متأخرة وتُخفى الإشارة
+
+const $ = id => document.getElementById(id);
+const tg = window.Telegram && window.Telegram.WebApp;
+
+/* ===== القفل ===== */
+function insideTelegram(){
+  return !!tg && (tg.initData !== "" || !!window.TelegramWebviewProxy ||
+    (!!tg.platform && tg.platform !== "unknown"));
+}
+
+function lock(message, userId){
+  $("lock").hidden = false;
+  $("lockMsg").textContent = message;
+  if (userId !== undefined){ $("uidRow").hidden = false; $("uid").textContent = userId; }
+}
+
+function start(){
+  if (!insideTelegram()){
+    lock("غير مصرح بالفتح من المتصفح الخارجي. يرجى فتح التطبيق من داخل بوت NEXORA AI على تليجرام فقط");
+    return;
+  }
+  tg.ready(); tg.expand();
+  try { tg.setHeaderColor("#0b0f19"); tg.setBackgroundColor("#0b0f19"); } catch(e){}
+  $("activate").addEventListener("click", e => {
+    if (tg.initData && tg.openTelegramLink){ e.preventDefault(); tg.openTelegramLink(e.currentTarget.href); }
+  });
+
+  const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
+  if (VIP_USER_IDS.length && !(user && VIP_USER_IDS.includes(user.id))){
+    lock("حسابك غير مفعّل بعد. أرسل معرّفك للدعم لطلب التفعيل.", user ? user.id : "غير متوفر");
+    return;
+  }
+  $("app").hidden = false;
+  runDashboard();
+}
+
+/* ===== بيانات تجريبية ===== */
+function sampleData(){
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const end = Math.floor(Date.now() / 60000) * 60;
+  const N = 120, candles = [];
+  let prev = 4200;
+  for (let i = 0; i < N; i++){
+    // موجة متذبذبة تنتهي بارتداد صغير من القاع
+    const target = 4200 + Math.sin((i - 107) / 9 - Math.PI / 2) * 9;
+    const open = prev;
+    const close = target + (rnd() - .5) * 3;
+    candles.push({
+      time: end - (N - 1 - i) * 60,
+      open: +open.toFixed(2),
+      high: +(Math.max(open, close) + rnd() * 1.6).toFixed(2),
+      low:  +(Math.min(open, close) - rnd() * 1.6).toFixed(2),
+      close: +close.toFixed(2)
+    });
+    prev = close;
+  }
+  return {
+    live: false,
+    symbol: "XAUUSD OTC",
+    candles,
+    stats: { wins: 69, losses: 7 },
+    signal: {
+      asset: "#XAUUSD_otc (92%)",
+      direction: "CALL",
+      analysis: "ارتداد من الدعم + RSI 31.4",
+      protection: "Auto Circuit Breaker نشط"
+    }
+  };
+}
+
+/* ===== الدعم والمقاومة ===== */
+// أقرب قاع محوري تحت السعر وأقرب قمة محورية فوقه
+function findLevels(candles, span = 4){
+  const data = candles.slice(-100);
+  const price = data[data.length - 1].close;
+  const lows = [], highs = [];
+  for (let i = span; i < data.length - span; i++){
+    const around = data.slice(i - span, i + span + 1);
+    if (data[i].low === Math.min(...around.map(c => c.low))) lows.push(data[i].low);
+    if (data[i].high === Math.max(...around.map(c => c.high))) highs.push(data[i].high);
+  }
+  const below = lows.filter(v => v <= price);
+  const above = highs.filter(v => v >= price);
+  return {
+    support: below.length ? Math.max(...below) : Math.min(...data.map(c => c.low)),
+    resistance: above.length ? Math.min(...above) : Math.max(...data.map(c => c.high))
+  };
+}
+
+/* ===== لوحة التحكم ===== */
+let series, chart, supLine, resLine, hasLiveData = false, firstDraw = true;
+
+function createChart(){
+  if (!window.LightweightCharts){
+    $("chart").textContent = "تعذر تحميل الرسم البياني. تحقق من الاتصال ثم أعد فتح التطبيق.";
+    return;
+  }
+  chart = LightweightCharts.createChart($("chart"), {
+    autoSize: true,
+    layout: { background: { color: "#131a2a" }, textColor: "#8b96ad" },
+    grid: { vertLines: { color: "#1c253a" }, horzLines: { color: "#1c253a" } },
+    rightPriceScale: { borderColor: "#222c44" },
+    timeScale: { borderColor: "#222c44", timeVisible: true, secondsVisible: false },
+    handleScroll: { vertTouchDrag: false }
+  });
+  series = chart.addCandlestickSeries({
+    upColor: "#10b981", downColor: "#ef4444", borderVisible: false,
+    wickUpColor: "#10b981", wickDownColor: "#ef4444"
+  });
+}
+
+function drawChart(candles){
+  const { support, resistance } = findLevels(candles);
+  $("sup").textContent = support.toFixed(2);
+  $("res").textContent = resistance.toFixed(2);
+  if (!series) return;
+  series.setData(candles);
+  if (supLine) series.removePriceLine(supLine);
+  if (resLine) series.removePriceLine(resLine);
+  const line = (price, color, title) => series.createPriceLine({
+    price, color, title, lineWidth: 2,
+    lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: true
+  });
+  supLine = line(support, "#10b981", "دعم");
+  resLine = line(resistance, "#ef4444", "مقاومة");
+  if (firstDraw){ chart.timeScale().fitContent(); firstDraw = false; }
+}
+
+function setStatus(text, cls){
+  $("status").textContent = "● " + text;
+  $("status").className = "badge " + cls;
+}
+
+function showSignal(signal){
+  const s = signal || {};
+  const call = s.direction === "CALL", put = s.direction === "PUT";
+  $("dir").textContent = call ? "🟢 CALL (شراء) ⬆️" : put ? "🔴 PUT (بيع) ⬇️" : "لا توجد إشارة";
+  $("dir").className = "dir" + (put ? " put" : call ? "" : " none");
+  $("asset").textContent = s.asset || "—";
+  $("analysis").textContent = s.analysis || "—";
+  $("protection").textContent = s.protection || "—";
+}
+
+function render(d){
+  const live = d.live === true;
+  const age = Date.now() / 1000 - Number(d.updatedAt);
+  const fresh = live && age < MAX_AGE_SEC;
+
+  $("demo").hidden = live;
+  if (!live) setStatus("وضع تجريبي", "");
+  else if (fresh) setStatus("متصل بالسوق الحي", "live");
+  else setStatus("البيانات متأخرة", "stale");
+
+  const wins = Number(d.stats?.wins) || 0, losses = Number(d.stats?.losses) || 0;
+  $("wins").textContent = wins;
+  $("losses").textContent = losses;
+  $("rate").textContent = wins + losses ? (wins / (wins + losses) * 100).toFixed(1) + "%" : "—";
+
+  $("chartAsset").textContent = d.symbol || "";
+  drawChart(d.candles);
+
+  showSignal(live && !fresh ? null : d.signal);
+  $("sigTime").textContent = !live ? "مثال توضيحي" :
+    "آخر تحديث " + new Date(d.updatedAt * 1000).toLocaleTimeString("ar-EG");
+}
+
+async function refresh(){
+  try {
+    const res = await fetch(DATA_URL + "?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error(res.status);
+    const d = await res.json();
+    if (!Array.isArray(d.candles) || !d.candles.length) throw new Error("bad data");
+    render(d);
+    hasLiveData = d.live === true;
+  } catch (e) {
+    if (hasLiveData){           // لا نستبدل بيانات حقيقية بأخرى تجريبية
+      setStatus("انقطع الاتصال", "stale");
+      showSignal(null);
+    } else {
+      render(sampleData());
+    }
+  }
+  setTimeout(refresh, REFRESH_MS);
+}
+
+function runDashboard(){ createChart(); refresh(); }
+
+start();
+</script>
+</body>
+</html>
