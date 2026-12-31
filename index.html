@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NEXORA AI PRO</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#05070D;--card:rgba(15,23,42,.8);--gold:#F59E0B;--up:#10B981;--down:#EF4444;--mut:#8b96ad;--line:#1e293b;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle at 50% -10%,#1a1608,var(--bg) 45%) var(--bg);color:#e8edf7;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;min-height:100vh;padding:12px 12px calc(20px + env(safe-area-inset-bottom));max-width:560px;margin:auto}
+.card{background:var(--card);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+h1{font-size:21px;color:var(--gold);direction:ltr;text-align:right}
+h2{font-size:15px;margin:16px 0 8px;color:var(--gold)}
+.mut{color:var(--mut);font-size:12px;line-height:1.7}
+#status{font-size:12px;color:var(--up);margin:4px 0 10px}#status.bad{color:var(--down)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}.stats b{display:block;font-size:18px}
+button,input{font:inherit;color:inherit;border-radius:12px;border:1px solid var(--line);background:#0f172a;padding:9px 12px}
+button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--gold)}
+#scan{width:100%;background:linear-gradient(135deg,#fbbf24,#d97706);color:#140d00;font-weight:800;font-size:16px;padding:15px;border:0;box-shadow:0 0 24px rgba(245,158,11,.45);margin-bottom:10px}
+#radar{display:none;width:90px;height:90px;margin:0 auto 10px;border-radius:50%;border:1px solid var(--gold);background:conic-gradient(rgba(245,158,11,.7),transparent 30%);animation:spin .5s linear}
+#radar.on{display:block}@keyframes spin{to{transform:rotate(360deg)}}
+#clock{font-size:34px;font-weight:800;direction:ltr;font-variant-numeric:tabular-nums}
+#badge{width:100%;text-align:center;border-radius:12px;padding:10px;margin-top:8px;font-weight:700;border:1px solid var(--gold);color:var(--gold)}
+#badge.go{color:#fff;border:0;animation:flash .7s infinite alternate}
+#badge.off{border-color:var(--line);color:var(--mut)}
+@keyframes flash{from{background:#047857;box-shadow:0 0 6px var(--up)}to{background:#b91c1c;box-shadow:0 0 22px var(--down)}}
+.sym{direction:ltr;font-weight:800;unicode-bidi:isolate}
+.dir{font-weight:800;padding:4px 10px;border-radius:99px;border:1px solid var(--line);font-size:13px;color:var(--mut)}
+.call{color:var(--up);border-color:var(--up);box-shadow:0 0 12px rgba(16,185,129,.4)}
+.put{color:var(--down);border-color:var(--down);box-shadow:0 0 12px rgba(239,68,68,.4)}
+.top.hit{border-color:var(--gold);box-shadow:0 0 22px rgba(245,158,11,.4)}
+.top .row{margin-bottom:6px}
+#search{width:100%;margin-bottom:8px}
+.pill.on{background:var(--gold);color:#140d00;font-weight:700}
+#filters{display:flex;gap:6px;margin-bottom:8px}
+.stale .top,.stale #list{opacity:.4}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}#badge.go{background:#047857}}
+</style>
+</head>
+<body>
+<div id="outside" class="card mut" hidden>ℹ️ فتحت الصفحة خارج تليجرام. التطبيق يعمل للتجربة، ويُفضّل فتحه من داخل البوت.</div>
+<h1>NEXORA AI PRO 👑</h1>
+<div id="status" class="bad">● جارٍ الاتصال بـ Termux...</div>
+<div class="card stats"><div><span class="mut">ربح</span><b id="wins" style="color:var(--up)">—</b></div><div><span class="mut">خسارة</span><b id="losses" style="color:var(--down)">—</b></div><div><span class="mut">الدقة</span><b id="acc" style="color:var(--gold)">—</b></div></div>
+<button id="scan">⚡ فحص أقوى فرص M1 الآن</button>
+<div id="radar"></div>
+<div class="card"><div class="row"><span class="mut">توقيت دخول شمعة M1</span><span id="clock">--:--</span></div><div id="badge" class="off">في انتظار البيانات</div></div>
+<h2>أقوى 3 فرص M1</h2>
+<div id="top"></div>
+<h2>الأزواج المراقبة <span id="count"></span></h2>
+<input id="search" type="search" placeholder="🔍 ابحث عن زوج" aria-label="ابحث عن زوج">
+<div id="filters"><button class="pill on" data-f="">الكل</button><button class="pill" data-f="call">⬆️ صعود CALL</button><button class="pill" data-f="put">⬇️ هبوط PUT</button></div>
+<div id="list"></div>
+<p class="mut" style="text-align:center;margin-top:14px">تنبيه: أداة تحليل مساعدة للتجربة والدراسة.</p>
+<script>
+"use strict";
+const URL_DATA="https://diversity-lil-pgp-disclose.trycloudflare.com/";
+const $=id=>document.getElementById(id);
+const tg=window.Telegram&&window.Telegram.WebApp;
+if(tg&&(tg.initData||(tg.platform&&tg.platform!=="unknown"))){tg.ready();tg.expand()}else $("outside").hidden=false;
+
+let pairs=[],top=[],filter="",end=0,lastStamp=null,changedAt=0,online=false,cache={};
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const name=p=>String(p.symbol||p.pair||p.name||"").replace(/^#/,"");
+const side=p=>{const s=p.signal&&typeof p.signal==="object"?p.signal.direction:p.direction||p.signal;const t=String(s||"").toUpperCase();return /CALL|BUY|UP|شراء|صعود/.test(t)?"call":/PUT|SELL|DOWN|بيع|هبوط/.test(t)?"put":""};
+const price=p=>p.price??p.entry_price??(p.candles&&p.candles.length?p.candles[p.candles.length-1].close:"—");
+const pct=v=>v===undefined||v===null||v===""?"—":esc(String(v).replace("%",""))+"%";
+const dirTag=d=>`<span class="dir ${d}">${d==="call"?"CALL ⬆️ صعود":d==="put"?"PUT ⬇️ هبوط":"لا إشارة"}</span>`;
+const set=(id,html)=>{if(cache[id]!==html){$(id).innerHTML=html;cache[id]=html}};
+const fresh=()=>online&&Date.now()-changedAt<10000;
+
+function renderTop(){
+  set("top",top.length?top.map(p=>`<div class="card top"><div class="row"><span><span class="sym">#${esc(name(p))}</span> <span class="mut">M1 (1 دقيقة) · العائد ${pct(p.payout)}</span></span>${dirTag(side(p))}</div>
+<div class="row"><span>ثقة التحليل: <b>${pct(p.confidence)}</b></span><span>🕯️ ${esc(String(p.pattern||"—").replace("🕯️",""))}</span></div>
+<div class="row"><span>سعر الدخول: <b class="sym">${esc(price(p))}</b></span><button data-copy="${esc(name(p))}">نسخ الزوج 📋</button></div>
+<div class="mut">${esc(p.reason||"")}</div></div>`).join(""):'<div class="card mut">لا توجد فرص جاهزة الآن. ستظهر هنا عند وصولها من Termux.</div>');
+}
+function renderList(){
+  const q=$("search").value.toLowerCase().replace(/[^a-z0-9]/g,"");
+  const l=pairs.filter(p=>(!filter||side(p)===filter)&&name(p).toLowerCase().replace(/[^a-z0-9]/g,"").includes(q));
+  $("count").textContent="("+l.length+")";
+  set("list",l.length?l.map(p=>`<div class="card"><div class="row"><span class="sym">#${esc(name(p))}</span>${dirTag(side(p))}</div><div class="row mut"><span>السعر: <span class="sym">${esc(price(p))}</span></span><span>العائد ${pct(p.payout)}</span><span>🕯️ ${esc(String(p.pattern||"—").replace("🕯️",""))}</span></div></div>`).join(""):'<div class="card mut">لا توجد أزواج مطابقة.</div>');
+}
+function tick(){
+  const ok=fresh();
+  document.body.classList.toggle("stale",!ok);
+  const b=$("badge");
+  if(!ok){$("clock").textContent="--:--";b.className="off";b.textContent="⚠️ البيانات متوقفة، لا تدخل أي صفقة";return}
+  const s=((Math.ceil((end-Date.now())/1000)%60)+60)%60;
+  $("clock").textContent="00:"+String(s).padStart(2,"0");
+  b.className=s<=7?"go":"";
+  b.textContent=s<=7?"🚀 ادخل الصفقة الآن! (بداية شمعة M1 الجديدة)":`⏳ استعد للدخول عند إغلاق الشمعة (باقي ${s}ث)`;
+}
+async function poll(){
+  const started=Date.now(),ac=new AbortController(),to=setTimeout(()=>ac.abort(),4000);
+  try{
+    const r=await fetch(URL_DATA+"?t="+Date.now(),{cache:"no-store",signal:ac.signal});
+    if(!r.ok)throw new Error(r.status);
+    const d=await r.json();
+    if(!Array.isArray(d.pairs))throw new Error("bad data");
+    pairs=d.pairs.filter(Boolean);
+    const byName=new Map(pairs.map(p=>[name(p),p]));
+    top=(d.top_signals||[]).filter(Boolean).map(t=>typeof t==="string"?{symbol:t}:t).map(t=>({...byName.get(name(t)),...t})).filter(side).slice(0,3);
+    const stamp=String(d.updated_at)+"|"+d.secs_left;
+    if(stamp!==lastStamp){
+      lastStamp=stamp;changedAt=Date.now();
+      const left=d.secs_left!=null&&Number.isFinite(+d.secs_left)?+d.secs_left:60-new Date().getSeconds();
+      const next=Date.now()+left*1000;
+      if(Math.abs(next-end)>1200)end=next;
+    }
+    online=true;
+    const st=d.stats||{};
+    $("wins").textContent=st.wins??"—";$("losses").textContent=st.losses??"—";
+    $("acc").textContent=st.accuracy!=null?String(st.accuracy).replace("%","")+"%":"—";
+    $("status").className=fresh()?"":"bad";
+    $("status").textContent=(fresh()?"● متصل بـ Termux | ":"● البيانات لا تتحدث | ")+(d.updated_at||"");
+    renderTop();renderList();
+  }catch(e){
+    online=false;$("status").className="bad";$("status").textContent="● انقطع الاتصال بـ Termux";
+  }finally{clearTimeout(to);tick();setTimeout(poll,Math.max(0,1500-(Date.now()-started)))}
+}
+$("scan").onclick=()=>{
+  $("radar").classList.add("on");
+  setTimeout(()=>{$("radar").classList.remove("on");const c=document.querySelectorAll(".top.hit, .card.top");c.forEach(x=>x.classList.add("hit"));cache.top="";(c[0]||$("top")).scrollIntoView({behavior:"smooth",block:"center"});hitUntil=Date.now()+5000},500);
+};
+let hitUntil=0;
+new MutationObserver(()=>{if(Date.now()<hitUntil)document.querySelectorAll(".card.top").forEach(x=>x.classList.add("hit"))}).observe($("top"),{childList:true});
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-copy]");if(!b)return;
+  const v=b.dataset.copy;
+  try{await navigator.clipboard.writeText(v)}catch{const t=document.createElement("textarea");t.value=v;document.body.append(t);t.select();document.execCommand("copy");t.remove()}
+  b.textContent="تم النسخ ✅";
+});
+$("search").oninput=renderList;
+$("filters").onclick=e=>{const b=e.target.closest("button");if(!b)return;filter=b.dataset.f;document.querySelectorAll(".pill").forEach(x=>x.classList.toggle("on",x===b));renderList()};
+setInterval(tick,250);poll();
+</script>
+</body>
+</html>
